@@ -4978,6 +4978,17 @@ velocity sample point (t/tmaacmp.py); its passes read no depth: 2560 / 4608 code
 registers (40 / 48). (xc2fsr's tmaa_bloom_raw stays in the pass list but is not used.)
 ```
 
+#### 16.296
+`// Reference 16.296`
+
+```text
+Save thumbnails (and every other capture of the main frame) in handheld crop showed the scene at 2/3 size with black
+borders (user). ml::DrPixlMan::captureMainFrameBuffer draws a quad that samples the main render target with
+gScal = {(w-1)/w, (h-1)/h, 1/2w, 1/2h} of its full 1920x1080 size, but in handheld crop the scene fills only its
+top-left 1280x720 (16.291). Right after the game points x2 at that vec4 (before setF32SetVec4) the UV scale is
+multiplied by 1280/1920 and 720/1080 when the crop is on.
+```
+
 ## 17. source/program/fsr.hpp
 
 #### 16.264
@@ -6786,6 +6797,15 @@ game::UIInputSendManager::updateEvents(fw::UpdateInfo const&, fw::InputManager c
 game::CharacterController::syncFrame old 0x4B1A60 -> new 0x429E00 (288/288 equal). 0x429FB4 = add w9, w8, #1 of the
 CC +512 counter (x19 = CC, w8 = counter; csinc caps it at 10000). CC dt at +68 (UpdateInfo [2]). The inline hook sets
 w8 = counter + steps - 1. Build checks {0x429FB0, 0xB9420268}, {0x429FB4, 0x11000509}.
+```
+
+#### 20.136
+`constexpr uintptr_t DrPixl_CaptureMainUvSet = 0x6A0E54;   // Reference 20.136`
+
+```text
+ml::DrPixlMan::captureMainFrameBuffer(CGLibTextureBuffer*, unsigned, unsigned) old 0x7E82E0 -> new 0x6A0C90 (139/139
+equal; callers DrMan::captureRender and DrMan::renderView). 0x6A0E54 = mov w1, w23 right after mov x2, sp (the gScal
+vec4 on the stack) and before the setF32SetVec4 call. Build checks {0x6A0E50, 0x910003E2}, {0x6A0E54, 0x2A1703E1}.
 ```
 
 #### 20.125
