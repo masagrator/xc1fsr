@@ -1417,6 +1417,16 @@ namespace fsr {
         }
     };
 
+    // Reference 16.296
+    HOOK_DEFINE_INLINE(CaptureMainUv) {
+        static void Callback(exl::hook::InlineCtx* ctx) {
+            if (!g_cropHandheld) return;
+            float* scale = reinterpret_cast<float*>(ctx->X[2]);
+            scale[0] *= 1280.0f / (float)DISPLAY_W;
+            scale[1] *= 720.0f / (float)DISPLAY_H;
+        }
+    };
+
     void Patch1080p() {
         auto put = [](uintptr_t offset, uint32_t inst) { exl::patch::CodePatcher p(offset); p.Write<uint32_t>(inst); };
         put(game::Display_Width, 0x5280F015);    // Reference 16.177
@@ -1451,7 +1461,7 @@ namespace fsr {
         // Reference 16.283
         XDBG(if (!(cfg.debug1080p & 256))) put(game::LayerGrp_EndLinkInvScale, game::LayerGrp_EndLinkInvScale_One);
         XDBG(if (!(cfg.debug1080p & 512))) put(game::LayerMesh_WinHeightNdc, game::LayerMesh_WinHeightNdc_One);   // Reference 16.284
-        XDBG(if (!(cfg.debug1080p & 1024))) { GrlibSetViewport::InstallAtOffset(game::GrlibState_SetViewport); GrlibEndRegisterTarget::InstallAtOffset(game::GrlibState_EndRegisterTarget); GsBlurUv::InstallAtOffset(game::LayerGsBlur_UvStored); }   // Reference 16.286
+        XDBG(if (!(cfg.debug1080p & 1024))) { GrlibSetViewport::InstallAtOffset(game::GrlibState_SetViewport); GrlibEndRegisterTarget::InstallAtOffset(game::GrlibState_EndRegisterTarget); GsBlurUv::InstallAtOffset(game::LayerGsBlur_UvStored); CaptureMainUv::InstallAtOffset(game::DrPixl_CaptureMainUvSet); }   // Reference 16.286
         // Reference 16.204
         XDBG(if (!(skip & 8))) DrManBeginSetup::InstallAtOffset(game::DrMan_BeginSetup);
         DrManSizesInit::InstallAtOffset(game::DrMan_SizesInit);
