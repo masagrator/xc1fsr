@@ -154,6 +154,43 @@ namespace fps {
                 XDBG(StuckDebug(count, steps);)
             }
         };
+        // Reference 13.80
+        HOOK_DEFINE_INLINE(SunTimeEase) {
+            static void Callback(exl::hook::InlineFloatCtx* ctx) {
+                XDBG(SunEaseLog(ctx->S[0], ctx->S[1], gameSpeed);)
+                if (!native || !unlocked || gameSpeed >= STEP_30) return;
+                const float x = -0.1053605f * (gameSpeed / STEP_30);
+                const float e = 1.0f + x * (1.0f + x * (0.5f + x * (1.0f / 6.0f + x * (1.0f / 24.0f + x * (1.0f / 120.0f)))));
+                ctx->S[2] = 1.0f - e;
+            }
+        };
+        // Reference 13.85
+        volatile uint32_t presentsSinceCut = 1000;
+        HOOK_DEFINE_INLINE(EnvZoneBlendStart) {
+            static void Callback(exl::hook::InlineFloatCtx* ctx) {
+                const bool cut = presentsSinceCut <= 15;
+                XDBG(if (fsr::Settings().log) XLOG("environment zone change: %u presents after a cut%s\n", (unsigned)presentsSinceCut, cut ? ", applied at once" : "");)
+                if (cut) ctx->D[0] = std::bit_cast<double>(0x3F80000000000000ull);   // Reference 13.86
+            }
+        };
+        // Reference 13.89
+        HOOK_DEFINE_INLINE(EnvWeatherBlendStart) {
+            static void Callback(exl::hook::InlineCtx* ctx) {
+                const bool cut = presentsSinceCut <= 15;
+                XDBG(if (fsr::Settings().log) XLOG("environment weather blend: %.1f frames, %u presents after a cut%s\n", (double)std::bit_cast<float>((uint32_t)ctx->W[8]), (unsigned)presentsSinceCut, cut ? ", applied at once" : "");)
+                if (cut) ctx->W[8] = 0;
+            }
+        };
+        // Reference 13.82
+        HOOK_DEFINE_INLINE(EnvLightBlendRate) {
+            static void Callback(exl::hook::InlineFloatCtx* ctx) {
+                XDBG(EnvBlendLog(ctx->S[0], gameSpeed);)
+                if (!native || !unlocked) return;
+                const float speed = *reinterpret_cast<const float*>(ctx->X[20] + game::DrMan_FrameSpeed);
+                if (!(speed > 0.0f) || speed >= 1.0f || !(ctx->S[0] > 0.0f) || ctx->S[0] >= 1.0f) return;
+                ctx->S[0] = std::min(1.0f, ctx->S[0] * speed);
+            }
+        };
         HOOK_DEFINE_TRAMPOLINE(ScriptEnter) { static void Callback(void* seq) { Orig(seq); scriptEvent = true; } };
         HOOK_DEFINE_TRAMPOLINE(ScriptLeave) { static void Callback(void* seq) { Orig(seq); scriptEvent = false; } };
 
@@ -337,6 +374,11 @@ namespace fps {
             if (game::Ported(game::DrMan_SpeedStoreB)) RenderSpeed::InstallAtOffset(game::DrMan_SpeedStoreB);
             XDBG(if (game::Ported(game::DrMeasured)) DrMeasure::InstallAtOffset(game::DrMeasured);)
             CcStuckCount::InstallAtOffset(game::Cc_StuckCountAdd);   // Reference 13.77
+            SunTimeEase::InstallAtOffset(game::DrMan_SunTimeEaseMul);   // Reference 13.81
+            EnvLightBlendRate::InstallAtOffset(game::DrEnvTime_BlendRateStore);   // Reference 13.83
+            if (game::Ported(game::CsEvent_OnEnter)) EnvZoneBlendStart::InstallAtOffset(game::EnvColi_ZoneBlendStore);   // Reference 13.88
+            if (game::Ported(game::CsEvent_OnEnter)) for (uintptr_t at : game::EnvColi_WeatherBlendStores) EnvWeatherBlendStart::InstallAtOffset(at);   // Reference 13.90
+            XDBG(SunDirCalc::InstallAtOffset(0x63EE90); ShadowCacheBuff::InstallAtOffset(0x6B3100); ShadowCacheMdl::InstallAtOffset(0x634870); LightDirUpdate::InstallAtOffset(0x64A8F0);)   // Reference 13.84
             XLOG("frame rate: unlocked (the game's own frame time step), fg_mode %d\n", cfg.fgMode);
             return;
         }
@@ -404,7 +446,11 @@ namespace fps {
                 if (id != eventInfo.id) { eventInfo.id = id; eventInfo.category = (uint32_t)game::EventCategory(id); eventInfo.count = eventInfo.count + 1; }
             }
         }
-        cutscene = eventActive && (int)eventInfo.category >= CUTSCENE_LOCK_TYPE;   // Reference 13.55
+        {
+            const bool wasCut = cutscene;
+            cutscene = eventActive && (int)eventInfo.category >= CUTSCENE_LOCK_TYPE;   // Reference 13.55
+            presentsSinceCut = wasCut != cutscene ? 0u : std::min<uint32_t>(presentsSinceCut + 1, 1000);   // Reference 13.87
+        }
         XDBG(if (was != cutscene && cfg.log) XLOG("cutscene %s\n", cutscene ? "starts" : "ends");)
         XDBG(const bool wasWanted = fgWanted;)
         const bool movie = MoviePlaying();   // Reference 13.74
@@ -416,7 +462,7 @@ namespace fps {
         unlocked = hooked;
         locked = !unlocked || cutscene;   // Reference 13.39
         if (!unlocked) return;   // Reference 13.40
-        XDBG(DebugPartyTick();)
+        XDBG(DebugPartyTick(); SunTimeTick(); ShadowParmTick();)
         if (native) {   // Reference 13.62
             uint64_t now;
             asm volatile("mrs %0, cntpct_el0" : "=r"(now));

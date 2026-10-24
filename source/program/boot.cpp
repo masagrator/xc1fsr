@@ -22,6 +22,11 @@ namespace boot {
             fsr::BootMemory();                            // Reference 1.3
             exl::patch::CodePatcher(game::WorkRoot_DebugMemSize).Write<uint32_t>(game::WorkRoot_DebugMemSize_Small);   // Reference 1.10
             XLOG("the game's debug heap 260 -> 16 MB\n");
+            if (cfg.output1080p) {   // Reference 1.11
+                exl::patch::CodePatcher(game::WorkRoot_GraphicMemSize).Write<uint32_t>(game::WorkRoot_GraphicMemSize_Grown);
+                exl::patch::CodePatcher(game::Glib_PxlPoolSize).Write<uint32_t>(game::Glib_PxlPoolSize_Grown);
+                XLOG("1080p: the game's graphic heap 512 -> 576 MB, render-target pool (GLIBPXL) 350 -> 414 MB\n");
+            }
             if (cfg.frameGeneration) fg::Boot();          // Reference 1.4
             fg::BootWindow();                             // Reference 1.9
             fps::Boot();                                  // Reference 1.5

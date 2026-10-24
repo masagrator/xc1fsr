@@ -91,6 +91,17 @@ crashed at boot, crash PC new 0x6112C8). User decision
 lowest free size, 48.20).
 ```
 
+#### 1.11
+`if (cfg.output1080p) {   // Reference 1.11`
+
+```text
+1080p: the game's render-target pool (GLIBPXL, 350 MB inside the 512 MB graphic heap) holds the bigger 1080p layout
+targets too and ran out in the party menu with three 3D models (user: crash with 3 members, fine with 2 and at 720p;
+nnSdk assertion in NxSystemThread). Graphic heap +64 MB (576) and GLIBPXL +64 MB (414), paid from the debug heap block
+freed by 1.10 (user: "put everything into that debug block"). Both sizes are read by ml::WorkRoot::initialize / the grlib
+pool init after this boot hook.
+```
+
 ## 2. source/program/boot.hpp
 
 #### 2.1
@@ -2833,6 +2844,112 @@ and below unchanged).
 
 ```text
 the game reset the counter since the last increment: start the fraction from zero
+```
+
+#### 13.80
+`// Reference 13.80`
+
+```text
+Time-of-day ease. ml::DrMan::beginSetup eases the renderer's time of day (+14444) toward the game clock's (+14436, set
+every update) by 10% of the gap per rendered frame when the gap is < 0.2 day (else it jumps): a per-frame factor, twice
+as fast at 60 FPS. In native mode with a frame shorter than 1/30 the factor becomes 1 - 0.9^(step x 30) (exp by a 6-term
+series; step = the present step, 13.62): the same ease per second as at 30 FPS. 30 FPS and below unchanged. (Found while
+chasing the shadow sweep of 13.82; the x43d log showed the time of day does not move on that return, so this is not
+that sweep, but normal-play eases such as a clock jump in a script event use it.)
+```
+
+#### 13.81
+`SunTimeEase::InstallAtOffset(game::DrMan_SunTimeEaseMul);   // Reference 13.81`
+
+```text
+the time-of-day ease hook (13.80, 20.138), native mode
+```
+
+#### 13.82
+`// Reference 13.82`
+
+```text
+Shadows sweep after a cut (user: chapter 2 "The Youths Set Out", T4 -> T2 -> T4 -> T2: after the last white fade back
+to T2 the shadows move for 3-4 s as if the sun were pushed; also in vanilla 30 FPS, worse at 60). The cut's environment
+restore (RtmEvtEnv::flush -> setWeatherFrame) starts an environment blend of N frames (DrPixlPostParm +4480). Each
+update ml::DrEnvironmentTime::setWeatherNum counts the remaining frames (+28) down by the renderer speed (DrMan +14400,
+already the measured speed in native mode, 13.53) and stores the blend rate +24 = min(1, 1 / remaining); the light
+callbacks (callback_Calc_Directional / _Ambient) then move the sun direction, color and ambient by rate x the gap per
+rendered frame. At 30 FPS that is a linear move that ends after N frames; at 60 the rate is applied twice per 30 FPS
+frame while remaining drops only by 0.5, so the light moves much faster at the start (the sun visibly swings right
+after the fade). With a step shorter than 1/30 (speed < 1) the rate becomes min(1, speed / remaining): the same linear
+move in the same time as at 30 FPS. A rate of 0 (no blend) or 1 (blend done) is left as is. The vanilla blend itself
+(longer than the fade) stays.
+```
+
+#### 13.83
+`EnvLightBlendRate::InstallAtOffset(game::DrEnvTime_BlendRateStore);   // Reference 13.83`
+
+```text
+the environment light blend rate hook (13.82, 20.139), native mode
+```
+
+#### 13.85
+`// Reference 13.85`
+
+```text
+Shadows sliding across the ground for ~3 s after a cut (user: chapter 2 "The Youths Set Out", T4 -> T2 -> T4 -> T2, the
+last return; also in vanilla 30 FPS; the camera moves, but the shadows settle while it still moves). The shadow light
+direction is fixed (the day/night cycle does not move shadows in this game); what moves is the shadow cascade setup in
+DrPixlPostParm (+876..+896 ranges, +912..+924 splits; the x47d log: 604 -> 1522 over 187 presents at 60 FPS, while
+the shadow cache redraws every tile each frame). Those come from ml::DrEnvColiParameter::calcParams (environment zone
+parameters): cur += (target - cur) x rate. ml::DrEnvColiMan::update starts a zone transition when the camera's
+environment zone changes (remaining 600 frames, rate 0 at +144/+148; then rate = min(1, speed / remaining) per frame, so
+it is already time based, not a frame rate bug). The flashback cut snaps the parameters, the cut back starts the slow
+blend, which the white fade does not cover. A zone change within 15 presents of a cut (cutscene start or end, 13.87) now
+starts as remaining 0, rate 1 (the game's own instant path): the parameters jump with the cut.
+```
+
+#### 13.86
+`if (cut) ctx->D[0] = std::bit_cast<double>(0x3F80000000000000ull);   // Reference 13.86`
+
+```text
+the stored pair is +144 = remaining frames (low float) and +148 = rate (high float): (0.0, 1.0)
+```
+
+#### 13.87
+`presentsSinceCut = wasCut != cutscene ? 0u : std::min<uint32_t>(presentsSinceCut + 1, 1000);   // Reference 13.87`
+
+```text
+presents since the cutscene state last changed (a cut into or out of a T4 cutscene), for 13.85
+```
+
+#### 13.88
+`if (game::Ported(game::CsEvent_OnEnter)) EnvZoneBlendStart::InstallAtOffset(game::EnvColi_ZoneBlendStore);   // Reference 13.88`
+
+```text
+the zone transition hook (13.85, 20.140); needs the cutscene detection (13.61), any frame rate (vanilla has the slide too)
+```
+
+#### 13.89
+`// Reference 13.89`
+
+```text
+The rest of the 13.85 slide (x48d log: the zone change at the last return did not happen, the ramp stayed, 604 -> 1522
+over ~180 presents). The first calcParams call (13.85) takes its rate from DrEnvColiMan +120 = min(1, speed /
+remaining), remaining (+124) = the environment weather blend: set to DrPixlPostParm +4480 (the cut's setWeatherFrame
+frames) when the zone parameter set (+152) or the weather number (+128 vs +4464) changes, counted down by speed. That
+blend is the slide after the last cut. Within 15 presents of a cut (13.87) the frames stored are 0: rate 1, the
+parameters jump with the cut.
+```
+
+#### 13.90
+`if (game::Ported(game::CsEvent_OnEnter)) for (uintptr_t at : game::EnvColi_WeatherBlendStores) EnvWeatherBlendStart::InstallAtOffset(at);   // Reference 13.90`
+
+```text
+the weather blend start hooks (13.89, 20.141)
+```
+
+#### 13.84
+`XDBG(SunDirCalc::InstallAtOffset(0x63EE90); ShadowCacheBuff::InstallAtOffset(0x6B3100); ShadowCacheMdl::InstallAtOffset(0x634870); LightDirUpdate::InstallAtOffset(0x64A8F0);)   // Reference 13.84`
+
+```text
+the 46.13 debug hooks (debug builds only)
 ```
 
 ## 14. source/program/fps.hpp
@@ -6808,6 +6925,53 @@ equal; callers DrMan::captureRender and DrMan::renderView). 0x6A0E54 = mov w1, w
 vec4 on the stack) and before the setF32SetVec4 call. Build checks {0x6A0E50, 0x910003E2}, {0x6A0E54, 0x2A1703E1}.
 ```
 
+#### 20.137
+`// Reference 20.137`
+
+```text
+WorkRootParam graphic heap size: new 0x9858 `orr w8, wzr, #0x20000000` (512 MB, stored at [sp, #48]) -> `mov w8,
+#0x24000000` (576 MB, 0x52A48008). grlib pool size table rodata 0x9D1F40 {GLIBTOP 47 MB, GLIBPXL 350 MB, GLIBDEF 40,
+26, 2, 0.25, 2, 0.5 MB} (20.132): GLIBPXL word at 0x9D1F44 0x15E00000 -> 0x19E00000 (414 MB). The patcher's RW mapping
+covers text through rodata. Build checks {0x9858, 0x320303E8}, {0x9D1F44, 0x15E00000}.
+```
+
+#### 20.138
+`constexpr uintptr_t DrMan_SunTimeEaseMul = 0x62FDA0;   // Reference 20.138`
+
+```text
+ml::DrMan::beginSetup old 0x75CD70 -> new 0x62FAC0 (1158/1158 equal). At new 0x62FD94..0x62FDA8: s1 = (clock time
+[+14436] - eased time [+14444]) x 0.1 (rodata 0x9D39E0; the jump threshold 0.2 at 0x9D39E8), eased += s1. 0x62FDA0 =
+fmul s1, s1, s2; the inline hook replaces s2. Build checks {0x62FD9C, 0xBD49E102}, {0x62FDA0, 0x1E220821}.
+```
+
+#### 20.139
+`constexpr uintptr_t DrEnvTime_BlendRateStore = 0x645818;   // Reference 20.139`
+
+```text
+ml::DrEnvironmentTime::setWeatherNum(DrMan*, bool, int) old 0x779190 -> new 0x6456E0 (94/94 equal; x20 = DrMan).
+0x645758 = ldr s0, [x20, #14400] (the speed the remaining frames are counted down by, DrMan_FrameSpeed); 0x645818 = str
+s0, [x19, #24] (the blend rate); the inline hook replaces s0. callback_Calc_Directional old 0x77A700 -> new 0x646AE0
+(460/460 equal) applies it. Build checks {0x645758, 0xBD784280}, {0x645818, 0xBD001A60}.
+```
+
+#### 20.140
+`constexpr uintptr_t EnvColi_ZoneBlendStore = 0x635DB0;   // Reference 20.140`
+
+```text
+ml::DrEnvColiMan::update old 0x766C50 -> new 0x6359B0 (395/395 equal). At new 0x635D9C cmp w25, w24 (zone changed?);
+0x635DA8/0x635DAC load the pair (600.0, 0.0) from rodata 0x9D0760; 0x635DB0 = str d0, [x19, #144] (remaining, rate);
+the inline hook replaces d0. Build checks {0x635D9C, 0x6B18033F}, {0x635DB0, 0xFD004A60}.
+```
+
+#### 20.141
+`constexpr uintptr_t EnvColi_WeatherBlendStores[] = {0x635CF0, 0x635D18};   // Reference 20.141`
+
+```text
+ml::DrEnvColiMan::update (20.140): old 0x766F8C/0x766F90 and 0x766FB4/0x766FB8 -> new 0x635CEC/0x635CF0 and
+0x635D14/0x635D18: ldr w8, [x8, #4480] (DrPixlPostParm weather frames); str w8, [x19, #124] (the remaining frames); the
+inline hooks replace w8. Build checks on all four words.
+```
+
 #### 20.125
 `constexpr uintptr_t LayerShd_PrepareFinalRender = 0x7664B0, GrlibState_SetViewport = 0x612FC0;   // Reference 20.125`
 
@@ -8824,6 +8988,60 @@ the game's measured frame GPU time (ns) for the DR log
 debug (log = 1): every 60 presents, how many move-counter increments the game asked for, how many were counted (13.78)
 and the highest value
 ```
+
+#### 46.10
+`// Reference 46.10`
+
+```text
+debug (log = 1): every 10th time-of-day ease step (13.80) with a gap of more than 0.0005 day: eased time, gap to the
+clock (also in minutes), present step
+```
+
+#### 46.11
+`// Reference 46.11`
+
+```text
+debug (log = 1): at each present, DrMan's clock time of day (+14436, both buffers) and eased time (+14444) when one of
+them moved by more than 0.0003 day since the last logged line
+```
+
+#### 46.12
+`// Reference 46.12`
+
+```text
+debug (log = 1): one line when an environment light blend (13.82) starts (frames left = 1 / rate) and one when it ends
+```
+
+#### 46.16
+`// Reference 46.16`
+
+```text
+debug (log = 1): at each present, the DrPixlPostParm (DrMan +416 + 8 x buffer +14424) floats the shadow cache update
+compares with its cached copies (+860..+944: cascade parameters +876..+936; +4400..+4432: +4416/+4420/+4424; +4544..+4572:
++4556/+4560, written by DrMdoCtlSeam::calcBegin): one line listing the ones that moved by more than 0.05% since last.
+```
+
+#### 46.15
+`// Reference 46.15`
+
+```text
+debug (log = 1): ml::DrLightMan::updateDir (old 0x77EDE0 -> new 0x64A8F0, 142/142 equal) builds the combined
+directional light direction at DrLightMan +272 (DrMan +2384 = DrLightMan; the shadow cache compares it, x24 +0x18794);
+after it, one line per present when it moved by more than 0.001, with the first 4 directional lights (list at +16, next
+at +16): their direction +112 and flags +28.
+```
+
+#### 46.13
+`// Reference 46.13`
+
+```text
+debug (log = 1), shadow sweep hunt: ml::DrEnvironmentAnim::calcAnimDir (old 0x7715D0 -> new 0x63EE90, 235/235 equal)
+writes the directional light's direction at DrLightObjDir +112; one line per light per present when it moved by more
+than 0.002 since the last line. DrPixlShadowCacheMan::buffUpdate (old 0x800F50 -> new 0x6B3100) and
+DrMdlMan::callShadowCacheUpdate(mask) (old 0x763320 -> new 0x634870): a line per buffer update, per full refresh (mask
+-1), and a tile-update summary at most every 30 presents.
+```
+
 
 ## 47. source/debug/frameprobe.cpp
 

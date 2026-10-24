@@ -115,6 +115,7 @@ namespace game {
     constexpr uintptr_t LayerMesh_WinHeightNdc = 0x753F3C;   // Reference 20.124
     constexpr uint32_t LayerMesh_WinHeightNdc_One = 0x1E2E1000;
     constexpr uintptr_t LayerGsBlur_UvStored = 0x76B5E4;   // Reference 20.127
+    constexpr uintptr_t DrPixl_CaptureMainUvSet = 0x6A0E54;   // Reference 20.136
     constexpr uintptr_t LayerGrp_EndLinkChildCall = 0x75EFA4;   // Reference 20.122
     constexpr uintptr_t LayerMesh_WinHeightEnd = 0x754264, LayerMesh_WinGaXEnd = 0x753CEC, LayerMesh_WinGaYEnd = 0x753E98;   // Reference 20.123
     constexpr uint32_t LayerRect_LoadW_Layout = 0xBD45D102, LayerRect_LoadH_Layout = 0xBD45D503;
@@ -126,6 +127,9 @@ namespace game {
     constexpr uintptr_t NnMain = 0x5AAE90;
     constexpr uintptr_t WorkRoot_DebugMemSize = 0x9850;   // Reference 20.129
     constexpr uint32_t WorkRoot_DebugMemSize_Small = 0x52A02008;
+    // Reference 20.137
+    constexpr uintptr_t WorkRoot_GraphicMemSize = 0x9858, Glib_PxlPoolSize = 0x9D1F44;
+    constexpr uint32_t WorkRoot_GraphicMemSize_Grown = 0x52A48008, Glib_PxlPoolSize_Grown = 0x19E00000;
     constexpr uintptr_t Grlib_PxlHandle_Got = 0xB93768;   // Reference 20.132
     constexpr uintptr_t Tmaa_SharpnessDrawRet = 0x70B0D4;   // Reference 20.133
 
@@ -171,6 +175,11 @@ namespace game {
     constexpr uintptr_t UiInput_UpdateEvents = 0x578B50;   // Reference 20.134
     // Reference 20.135
     constexpr uintptr_t Cc_StuckCountAdd = 0x429FB4;
+    constexpr uintptr_t DrMan_SunTimeEaseMul = 0x62FDA0;   // Reference 20.138
+    constexpr uintptr_t DrEnvTime_BlendRateStore = 0x645818;   // Reference 20.139
+    constexpr size_t DrMan_FrameSpeed = 14400;
+    constexpr uintptr_t EnvColi_ZoneBlendStore = 0x635DB0;   // Reference 20.140
+    constexpr uintptr_t EnvColi_WeatherBlendStores[] = {0x635CF0, 0x635D18};   // Reference 20.141
     constexpr int Cc_Dt = 68;
     constexpr size_t RtmSeq_PlaySec = 0xA610;
     // Reference 20.118
@@ -240,7 +249,13 @@ namespace game {
                                         {0x611CF8, 0x6F00E400}, {0x61ADC8, 0xFD477900}, {0x7595A0, 0xBD45B102}, {0x5BD160, 0x1E282020},
                                         {0x75EC64, 0x1E231921}, {0x753F3C, 0x1E201820}, {0x76B5E0, 0x6D000121}, {0x9850, 0x52A20808}, {0x2B530, 0xF9400C00},
                                         {0x578B80, 0xAA0103F4},
-                                        {0x429FB0, 0xB9420268}, {0x429FB4, 0x11000509}};
+                                        {0x429FB0, 0xB9420268}, {0x429FB4, 0x11000509},
+                                        {0x6A0E50, 0x910003E2}, {0x6A0E54, 0x2A1703E1},
+                                        {0x9858, 0x320303E8}, {0x9D1F44, 0x15E00000},
+                                        {0x62FD9C, 0xBD49E102}, {0x62FDA0, 0x1E220821},
+                                        {0x645758, 0xBD784280}, {0x645818, 0xBD001A60},
+                                        {0x635D9C, 0x6B18033F}, {0x635DB0, 0xFD004A60},
+                                        {0x635CEC, 0xB9518108}, {0x635CF0, 0xB9007E68}, {0x635D14, 0xB9518108}, {0x635D18, 0xB9007E68}};
     bool BuildMatches();
     // Reference 20.112
     constexpr bool Ported(uintptr_t offset) { return offset != 0; }
