@@ -49,11 +49,6 @@ Injected plugin shows in right bottom edge "xc1fsr" + version on top of black ba
 
 Tested only until the beginning of Chapter Three.
 
-Changelog:
-
-0.0.32: initial release
-0.0.33: Fixed an issue with map and affinity chart start position being skewed to the left bottom of the screen, removed another cpu synchronization loop that was causing fake core 0 usage in specific cases
-
 Known >30 FPS issues that were fixed:
 
 - UI speed
