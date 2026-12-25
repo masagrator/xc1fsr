@@ -45,7 +45,7 @@ Features:
 
 To get similar performance in docked mode 30 FPS 1080p with FSR 3.1 and default dynamic resolution use at least 1020 CPU/1075 GPU/2131 RAM
 
-Injected plugin shows in right bottom edge "xc1fsr" + version on top of black bar.
+Injected plugin shows in right bottom edge "xc1fsr" + version on top of black bar. FPSLocker patch shouldn't be installed next to it.
 
 Tested only until the beginning of Chapter Three.
 
