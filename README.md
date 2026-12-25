@@ -61,3 +61,7 @@ Known >30 FPS issues that were fixed:
 Unlike xc2fsr, it was found that this game has huge debug memory block that is almost unused so mod takes almost all of it for itself. So this works on assumption that game will never need debug block bigger than 16 MB (at tests it was only 5 MB used).
 
 Don't abuse frame generation if your GPU can't handle it, it relies on proper framepacing so when GPU won't handle something on time, all generated frames may be dropped from showing on display. Frame generation relies on predictable motion vectors so too fast moving objects may not get interpolated.
+
+# Build steps
+
+It's really a mess and i don't want to spend time on making this easy to read. Only thing you need to know is that you won't be able to compile shaders without attaching ELF of glslc to included shader compiler.
