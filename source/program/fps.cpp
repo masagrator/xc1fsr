@@ -66,6 +66,11 @@ namespace fps {
             }
         };
 
+        // Reference 13.91
+        HOOK_DEFINE_INLINE(WorkCpuSyncYielded) {
+            static void Callback(exl::hook::InlineCtx*) { svcSleepThread(50'000); }
+        };
+
         bool EventPlaying() {
             if (!game::Ported(game::EventManagerInstance)) return false;
             const uint8_t* manager = *MainVar<uint8_t*>(game::EventManagerInstance);
@@ -352,6 +357,7 @@ namespace fps {
     void Boot() {
         const fsr::Config& cfg = fsr::Settings();
         if (game::Ported(game::RenderSyncLimit)) RenderSyncLimit::InstallAtOffset(game::RenderSyncLimit);   // Reference 13.31
+        for (uintptr_t at : game::WorkCpuSyncYielded) WorkCpuSyncYielded::InstallAtOffset(at);   // Reference 13.91
         if (game::Ported(game::CsEvent_OnEnter)) {   // Reference 13.59
             CsEnter::InstallAtOffset(game::CsEvent_OnEnter); CsLeave::InstallAtOffset(game::CsEvent_OnLeave);
             RtmPlayFrameSec::InstallAtOffset(game::RtmSeq_PlayFrameSec);

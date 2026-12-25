@@ -2952,6 +2952,15 @@ the weather blend start hooks (13.89, 20.141)
 the 46.13 debug hooks (debug builds only)
 ```
 
+#### 13.91
+`HOOK_DEFINE_INLINE(WorkCpuSyncYielded) {`
+
+```text
+ml::WorkCpu::sync on the main thread (called by endRender / swapBank every frame): YieldThread in a loop until the job group is
+done. With nothing else ready on core 0 that is a spin: the longer the render thread / GPU needs (docked 1080p), the more of core 0
+it burns (user 2026-12-25: core 0 maxed in the main menu docked at 1080p, 15 % in handheld). 50 us sleep per poll, as 13.9 (XC2).
+```
+
 ## 14. source/program/fps.hpp
 
 #### 14.1
@@ -5106,6 +5115,16 @@ top-left 1280x720 (16.291). Right after the game points x2 at that vec4 (before 
 multiplied by 1280/1920 and 720/1080 when the crop is on.
 ```
 
+#### 16.297
+`put(game::LayerManager_ScreenWidth, 0x52A89408);`
+
+```text
+layer::LayerManager::getScreenWidth / Height -> 1280.0 / 720.0 (mov w8, #bits; fmov s0, w8; ret). Only game:: menu code calls them,
+always with layout units (1280x720): area map and affinity chart start position and view size, screen cursor, talk balloons and
+target cursors kept inside the screen. With output_1080p they got 1920x1080: map / chart centred on (960, 540). The layer library
+itself reads the field (+1456 / +1460) directly and keeps the real size.
+```
+
 ## 17. source/program/fsr.hpp
 
 #### 16.264
@@ -7033,6 +7052,22 @@ stored (+14400, +14408)
 
 ```text
 XC2's event category (GfGameEvent / GfDataEvent): not ported (0); XCDE's events are game:: classes
+```
+
+#### 20.142
+`constexpr uintptr_t WorkCpuSyncYielded[] = {0x5EB430, 0x5EB530, 0x5EB624};`
+
+```text
+ml::WorkCpu::sync(int, WKCPU_SYNC, CPUID) 0x5EB1F0 (old 0x6E8930, equal): after `bl nn::os::YieldThread` in its three loops.
+0x5EB430 (yield at 0x5EB424) is the one the main thread runs: the game's CPUID of core 0 is 1, the other two loops are for CPUID 0.
+gdb at the docked 1080p title: MainThread there in 8 of 8 samples, from endRender (0x5EDE14) <- WorkRootState::runSingle
+```
+
+#### 20.143
+`constexpr uintptr_t LayerManager_ScreenWidth = 0x749890, LayerManager_ScreenHeight = 0x7498A0;`
+
+```text
+layer::LayerManager::getScreenWidth() / getScreenHeight() (old 0x89A6B0 / 0x89A6E0): ldr x8,[x0,#0x48]; ldr s0,[x8,#0x5B0 / #0x5B4]; ret
 ```
 
 ## 21. source/program/gputrace.hpp

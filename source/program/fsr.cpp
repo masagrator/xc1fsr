@@ -1462,6 +1462,9 @@ namespace fsr {
         XDBG(if (!(cfg.debug1080p & 256))) put(game::LayerGrp_EndLinkInvScale, game::LayerGrp_EndLinkInvScale_One);
         XDBG(if (!(cfg.debug1080p & 512))) put(game::LayerMesh_WinHeightNdc, game::LayerMesh_WinHeightNdc_One);   // Reference 16.284
         XDBG(if (!(cfg.debug1080p & 1024))) { GrlibSetViewport::InstallAtOffset(game::GrlibState_SetViewport); GrlibEndRegisterTarget::InstallAtOffset(game::GrlibState_EndRegisterTarget); GsBlurUv::InstallAtOffset(game::LayerGsBlur_UvStored); CaptureMainUv::InstallAtOffset(game::DrPixl_CaptureMainUvSet); }   // Reference 16.286
+        // Reference 16.297
+        put(game::LayerManager_ScreenWidth, 0x52A89408);  put(game::LayerManager_ScreenWidth + 4, 0x1E270100);  put(game::LayerManager_ScreenWidth + 8, 0xD65F03C0);
+        put(game::LayerManager_ScreenHeight, 0x52A88688); put(game::LayerManager_ScreenHeight + 4, 0x1E270100); put(game::LayerManager_ScreenHeight + 8, 0xD65F03C0);
         // Reference 16.204
         XDBG(if (!(skip & 8))) DrManBeginSetup::InstallAtOffset(game::DrMan_BeginSetup);
         DrManSizesInit::InstallAtOffset(game::DrMan_SizesInit);

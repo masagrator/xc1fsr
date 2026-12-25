@@ -119,6 +119,8 @@ namespace game {
     constexpr uintptr_t LayerGrp_EndLinkChildCall = 0x75EFA4;   // Reference 20.122
     constexpr uintptr_t LayerMesh_WinHeightEnd = 0x754264, LayerMesh_WinGaXEnd = 0x753CEC, LayerMesh_WinGaYEnd = 0x753E98;   // Reference 20.123
     constexpr uint32_t LayerRect_LoadW_Layout = 0xBD45D102, LayerRect_LoadH_Layout = 0xBD45D503;
+    // Reference 20.143
+    constexpr uintptr_t LayerManager_ScreenWidth = 0x749890, LayerManager_ScreenHeight = 0x7498A0;
     // Reference 20.56
     constexpr uintptr_t Heap_Allocate = 0;
     // Reference 20.57
@@ -210,6 +212,7 @@ namespace game {
     constexpr int RenderSyncLimit_Reg = 1;   // Reference 20.111
     // Reference 20.80
     constexpr uintptr_t WorkCpuSyncPolled = 0;
+    constexpr uintptr_t WorkCpuSyncYielded[] = {0x5EB430, 0x5EB530, 0x5EB624};   // Reference 20.142
 
     // Reference 20.81
     constexpr uintptr_t WorkRoot_SetThreadRender = 0x600B80;
@@ -247,7 +250,7 @@ namespace game {
     struct CodeWord { uintptr_t offset; uint32_t word; };
     constexpr CodeWord kBuildCheck[] = {{0x70AA5C, 0x3945C688}, {0x62E768, 0xF944C268}, {0x6F8590, 0x36000820}, {0x612548, 0x5280A015},
                                         {0x611CF8, 0x6F00E400}, {0x61ADC8, 0xFD477900}, {0x7595A0, 0xBD45B102}, {0x5BD160, 0x1E282020},
-                                        {0x75EC64, 0x1E231921}, {0x753F3C, 0x1E201820}, {0x76B5E0, 0x6D000121}, {0x9850, 0x52A20808}, {0x2B530, 0xF9400C00},
+                                        {0x75EC64, 0x1E231921}, {0x749894, 0xBD45B100}, {0x7498A4, 0xBD45B500}, {0x5EB430, 0x39400108}, {0x5EB530, 0x08DFFE88}, {0x5EB624, 0x08DFFE68}, {0x753F3C, 0x1E201820}, {0x76B5E0, 0x6D000121}, {0x9850, 0x52A20808}, {0x2B530, 0xF9400C00},
                                         {0x578B80, 0xAA0103F4},
                                         {0x429FB0, 0xB9420268}, {0x429FB4, 0x11000509},
                                         {0x6A0E50, 0x910003E2}, {0x6A0E54, 0x2A1703E1},
