@@ -1,4 +1,4 @@
-xc1fsr
+# xc1fsr
 
 Presenting to you exlaunch plugin injecting FSR 3.1 to Xenoblade Chronicles Definitive Edition 2.0.0, tested on 4GB Nintendo Switch. If it doesn't work on emulator, i don't care.
 
